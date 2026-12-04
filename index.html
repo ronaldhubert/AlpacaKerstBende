@@ -714,7 +714,7 @@
       position: relative;
       width: 100%;
       overflow: hidden;
-      padding: 12px 0 18px;
+      padding: 86px 0 18px;
       border-radius: 16px;
       background: radial-gradient(circle at 82% 22%, rgba(254, 240, 138, 0.22), transparent 36%);
       cursor: grab;
@@ -897,28 +897,53 @@
     /* Cartoon Speech Bubble above sleigh carriages */
     .speech-bubble-pill {
       position: absolute;
-      top: -12px;
+      bottom: 184px;
       left: 50%;
       transform: translateX(-50%);
       background: #ffffff;
       color: #0f172a;
       border: 2px solid #facc15;
-      border-radius: 14px;
-      padding: 4px 9px;
-      font-size: 0.7rem;
+      border-radius: 15px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
       font-weight: 800;
-      line-height: 1.2;
-      max-width: 158px;
-      min-width: 96px;
+      line-height: 1.28;
+      width: max-content;
+      min-width: 108px;
+      max-width: 186px;
       text-align: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
       z-index: 6;
-      pointer-events: none;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
       animation: bubblePop 2.8s ease-in-out infinite;
+    }
+
+    .speech-bubble-pill:hover {
+      border-color: #ef4444;
+      box-shadow: 0 6px 18px rgba(250, 204, 21, 0.45);
+    }
+
+    .speech-bubble-pill.is-empty {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fef08a;
+      border: 1.5px dashed rgba(254, 240, 138, 0.72);
+      box-shadow: none;
+      padding: 4px 10px;
+      min-width: 96px;
+      font-size: 0.68rem;
+      opacity: 0.78;
+      animation: none;
+    }
+
+    .speech-bubble-pill.is-empty:hover {
+      background: rgba(255, 255, 255, 0.34);
+      opacity: 1;
+      border-color: #fde047;
     }
 
     .speech-bubble-pill::after {
@@ -932,57 +957,117 @@
       border-color: #ffffff transparent transparent transparent;
     }
 
+    .speech-bubble-pill.is-empty::after {
+      border-color: rgba(255, 255, 255, 0.35) transparent transparent transparent;
+    }
+
     @keyframes bubblePop {
       0%, 100% { transform: translateX(-50%) translateY(0px) scale(1); }
-      50% { transform: translateX(-50%) translateY(-4px) scale(1.03); }
+      50% { transform: translateX(-50%) translateY(-4px) scale(1.02); }
     }
 
     .cartoon-carriage {
       cursor: pointer;
     }
 
-    .bubble-editor-row {
+    /* Speech Bubble Edit Modal */
+    .bubble-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(8, 22, 36, 0.68);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .bubble-modal-backdrop.open {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
     }
 
-    .bubble-select {
-      flex: 1 1 160px;
-      min-width: 0;
-      padding: 10px 12px;
-      border-radius: 13px;
+    .bubble-modal {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+      border: 2px solid rgba(250, 204, 21, 0.85);
+      color: var(--text-main);
+    }
+
+    .bubble-modal-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .bubble-modal-textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 14px;
       border: 2px solid #cbd5e1;
-      font-size: 0.92rem;
-      font-weight: 700;
+      font-size: 0.96rem;
       font-family: inherit;
-      background: #fff;
-      color: #0f172a;
+      line-height: 1.38;
+      resize: none;
       outline: none;
+      color: #0f172a;
     }
 
-    .bubble-select:focus,
-    .bubble-input:focus {
+    .bubble-modal-textarea:focus {
       border-color: var(--festive-red);
     }
 
-    .bubble-input {
-      flex: 2 1 220px;
-      min-width: 0;
-      padding: 10px 13px;
-      border-radius: 13px;
-      border: 2px solid #cbd5e1;
-      font-size: 0.92rem;
-      font-family: inherit;
-      outline: none;
+    .bubble-modal-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
     }
 
-    .bubble-select:disabled,
-    .bubble-input:disabled {
-      background: #e2e8f0;
-      color: #64748b;
-      cursor: not-allowed;
+    .bubble-char-counter.warn { color: #d97706; }
+    .bubble-char-counter.full { color: #dc2626; }
+
+    .bubble-preview-wrap {
+      margin: 12px 0 14px;
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f2942, #173b56);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bubble-preview-pill {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #facc15;
+      border-radius: 15px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.28;
+      min-width: 108px;
+      max-width: 186px;
+      text-align: center;
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .bubble-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
     }
 
     @keyframes earWiggle {
@@ -1129,6 +1214,10 @@
     <span class="music-title" id="music-track-name">Jingle Bells (8-Bit)</span>
     <button type="button" class="music-btn" onclick="nextTrack()" title="Volgend kerstliedje">⏭️</button>
     <button type="button" class="music-btn" id="btn-mute" onclick="toggleMute()">🔊 Aan</button>
+  </div>
+
+  <div class="bubble-modal-backdrop" id="bubble-modal-backdrop" onclick="onBubbleBackdropClick(event)">
+    <div class="bubble-modal" id="bubble-modal-content" role="dialog" aria-modal="true" aria-labelledby="bubble-modal-title"></div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -1294,7 +1383,7 @@
     }
 
     async function refreshSilently() {
-      if (isGameRunning || isBusyAction || isLoadingSession) return;
+      if (isGameRunning || isBusyAction || isLoadingSession || editingBubbleTargetId) return;
       const activeEl = document.activeElement;
       if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT" || activeEl.tagName === "TEXTAREA")) {
         return;
@@ -1725,9 +1814,12 @@
 
       const wagonsHtml = rows.map((p, idx) => {
         const isMe = currentUser && p.id === currentUser.id;
-        const bubbleHtml = p.ballonnetje
-          ? `<div class="speech-bubble-pill" title="${escapeHtml(p.ballonnetje)}">💬 ${escapeHtml(p.ballonnetje)}</div>`
-          : "";
+        let bubbleHtml = "";
+        if (p.ballonnetje) {
+          bubbleHtml = `<div class="speech-bubble-pill" onclick="onSpeechBubbleClick(event, '${p.id}')" title="Tik om tekstballonnetje aan te passen">💬 ${escapeHtml(p.ballonnetje)}</div>`;
+        } else if (currentUser) {
+          bubbleHtml = `<div class="speech-bubble-pill is-empty" onclick="onSpeechBubbleClick(event, '${p.id}')" title="Tik om een tekstballonnetje toe te voegen">💬 + Tekst...</div>`;
+        }
         return `
           ${towRopeSvg}
           <div class="cartoon-carriage ${isMe ? "is-me" : ""}" onclick="selectBubbleRecipient('${p.id}')" style="animation-delay:${((idx + 1) * 0.2).toFixed(2)}s;">
@@ -1871,7 +1963,7 @@
             <span style="font-size:0.78rem; color:#fde047; font-weight:700;">✨ Rijdt automatisch • Sleep links/rechts</span>
           </div>
           <p style="margin:0 0 4px; font-size:0.86rem; color:#cbd5e1;">
-            Rudolph en de Kerstman trekken alle 9 familieleden vrolijk door het winterbos!
+            Rudolph en de Kerstman trekken alle 9 familieleden vrolijk door het winterbos!${currentUser ? " Tik op een ballonnetje om de tekst aan te passen." : ""}
           </p>
           <div class="sleigh-sky-deco" aria-hidden="true">
             <span class="sky-star" style="left:8%; top:4px; animation-delay:0.1s;">✦</span>
@@ -1895,88 +1987,114 @@
       `;
     }
 
-    let selectedBubbleTargetId = null;
+    const BUBBLE_MAX_CHARS = 60;
+    let editingBubbleTargetId = null;
 
-    function renderBubbleComposerCard() {
-      if (!selectedBubbleTargetId) {
-        selectedBubbleTargetId = currentUser ? currentUser.id : rows[0].id;
-      }
-      const target = rows.find(r => r.id === selectedBubbleTargetId) || rows[0];
-      const optionsHtml = rows.map(p => `
-        <option value="${p.id}" ${p.id === target.id ? "selected" : ""}>
-          ${escapeHtml(p.naam)} ${p.id === currentUser.id ? "(jij)" : ""}
-        </option>
-      `).join("");
-
-      const currentPreview = target.ballonnetje
-        ? `<div style="margin-top:10px; font-size:0.86rem; color:#1e293b; background:#fefce8; border:1px solid #fde047; border-radius:12px; padding:8px 12px;">
-            💬 Huidig tekstballonnetje bij <strong>${escapeHtml(target.naam)}</strong>: <em>“${escapeHtml(target.ballonnetje)}”</em>
-          </div>`
-        : `<div style="margin-top:10px; font-size:0.84rem; color:#64748b;">
-            Nog geen tekstballonnetje ingesteld bij <strong>${escapeHtml(target.naam)}</strong>.
-          </div>`;
-
-      return `
-        <section class="card" id="bubble-composer-card">
-          <div class="card-header">
-            <h2 class="card-title">💬 Tekstballonnetje in de Arreslee</h2>
-            <span style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">Laatste tekst blijft bewaard</span>
-          </div>
-          <p style="margin:0 0 8px; font-size:0.9rem; color:#475569; line-height:1.4;">
-            Kies een familielid (of tik op een karretje in de arreslee) en plaats een grappige kreet of feitje in hun tekstballonnetje! Een nieuwe tekst vervangt de vorige.
-          </p>
-          <form class="bubble-editor-row" onsubmit="saveSpeechBubble(event)">
-            <select id="bubble-target-select" class="bubble-select" onchange="onBubbleTargetChange(this.value)">
-              ${optionsHtml}
-            </select>
-            <input
-              type="text"
-              id="bubble-text-input"
-              class="bubble-input"
-              placeholder="Typ een leuke tekst voor in het ballonnetje..."
-              value="${escapeHtml(target.ballonnetje)}"
-              maxlength="65"
-              required
-            />
-            <button type="submit" id="bubble-submit-btn" class="btn btn-gold">💬 Plaats ballonnetje</button>
-          </form>
-          ${currentPreview}
-        </section>
-      `;
+    function onSpeechBubbleClick(e, participantId) {
+      if (e) e.stopPropagation();
+      openBubbleModal(participantId);
     }
 
     function selectBubbleRecipient(participantId) {
+      openBubbleModal(participantId);
+    }
+
+    function openBubbleModal(participantId) {
       if (isGameRunning || !currentUser || performance.now() < sleighSuppressClickUntil) return;
-      selectedBubbleTargetId = participantId;
-      renderApp();
-      const card = document.getElementById("bubble-composer-card");
-      if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const target = rows.find(r => r.id === participantId);
+      if (!target) return;
+
+      editingBubbleTargetId = target.id;
+      const backdrop = document.getElementById("bubble-modal-backdrop");
+      const content = document.getElementById("bubble-modal-content");
+      if (!backdrop || !content) return;
+
+      const currentVal = (target.ballonnetje || "").slice(0, BUBBLE_MAX_CHARS);
+      const len = currentVal.length;
+      const counterClass = len >= BUBBLE_MAX_CHARS ? "full" : len >= 48 ? "warn" : "";
+
+      content.innerHTML = `
+        <div class="bubble-modal-header">
+          <div class="avatar-wrap" style="width:52px; height:52px;">${renderAlpacaSvg(target.avatar)}</div>
+          <div>
+            <h3 id="bubble-modal-title" style="margin:0; font-size:1.1rem; color:var(--pine-dark);">💬 Ballonnetje van ${escapeHtml(target.naam)}</h3>
+            <div style="font-size:0.82rem; color:var(--text-muted);">Zichtbaar voor de hele familie in de arreslee</div>
+          </div>
+        </div>
+        <form onsubmit="saveSpeechBubble(event)">
+          <textarea
+            id="bubble-modal-textarea"
+            class="bubble-modal-textarea"
+            rows="3"
+            maxlength="${BUBBLE_MAX_CHARS}"
+            placeholder="Typ een grappige kreet of feitje (max. ${BUBBLE_MAX_CHARS} tekens)..."
+            oninput="updateBubbleModalPreview(this.value)"
+          >${escapeHtml(currentVal)}</textarea>
+          <div class="bubble-modal-meta">
+            <span>Past altijd volledig in het ballonnetje</span>
+            <span id="bubble-char-counter" class="bubble-char-counter ${counterClass}">${len} / ${BUBBLE_MAX_CHARS}</span>
+          </div>
+          <div class="bubble-preview-wrap">
+            <div style="font-size:0.72rem; color:#cbd5e1; font-weight:700;">Voorbeeld in arreslee:</div>
+            <div id="bubble-preview-pill" class="bubble-preview-pill">${currentVal ? "💬 " + escapeHtml(currentVal) : "💬 (leeg ballonnetje)"}</div>
+          </div>
+          <div class="bubble-modal-actions">
+            ${currentVal ? `<button type="button" class="btn btn-soft btn-sm" onclick="clearSpeechBubble()">🗑️ Leegmaken</button>` : ""}
+            <button type="button" class="btn btn-soft btn-sm" onclick="closeBubbleModal()">Annuleren</button>
+            <button type="submit" id="bubble-submit-btn" class="btn btn-gold btn-sm">💾 Opslaan</button>
+          </div>
+        </form>
+      `;
+
+      backdrop.classList.add("open");
+      setTimeout(() => {
+        const ta = document.getElementById("bubble-modal-textarea");
+        if (ta) {
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        }
+      }, 20);
+    }
+
+    function updateBubbleModalPreview(rawVal) {
+      const val = (rawVal || "").slice(0, BUBBLE_MAX_CHARS);
+      const len = val.length;
+      const counter = document.getElementById("bubble-char-counter");
+      const preview = document.getElementById("bubble-preview-pill");
+      if (counter) {
+        counter.textContent = `${len} / ${BUBBLE_MAX_CHARS}`;
+        counter.className = `bubble-char-counter ${len >= BUBBLE_MAX_CHARS ? "full" : len >= 48 ? "warn" : ""}`;
+      }
+      if (preview) {
+        const trimmed = val.trim();
+        preview.textContent = trimmed ? `💬 ${trimmed}` : "💬 (leeg ballonnetje)";
       }
     }
 
-    function onBubbleTargetChange(participantId) {
-      selectedBubbleTargetId = participantId;
-      renderApp();
+    function closeBubbleModal() {
+      editingBubbleTargetId = null;
+      const backdrop = document.getElementById("bubble-modal-backdrop");
+      if (backdrop) backdrop.classList.remove("open");
     }
 
-    async function saveSpeechBubble(e) {
-      e.preventDefault();
-      if (isGameRunning || isBusyAction || !activeSecretCode) return;
-      const selectEl = document.getElementById("bubble-target-select");
-      const inputEl = document.getElementById("bubble-text-input");
-      if (!selectEl || !inputEl) return;
-      const target = rows.find(r => r.id === selectEl.value);
-      if (!target) return;
-      const text = inputEl.value.trim();
-      if (!text) return;
+    function onBubbleBackdropClick(e) {
+      if (e.target && e.target.id === "bubble-modal-backdrop") {
+        closeBubbleModal();
+      }
+    }
 
+    async function persistSpeechBubble(targetId, text) {
+      if (isGameRunning || isBusyAction || !activeSecretCode) return;
+      const target = rows.find(r => r.id === targetId);
+      if (!target) return;
+
+      const cleanText = (text || "").trim().slice(0, BUBBLE_MAX_CHARS);
       isBusyAction = true;
       try {
         const res = await supabaseRpc("set_speech_bubble", {
           p_code: activeSecretCode,
           p_target_id: target.id,
-          p_text: text
+          p_text: cleanText
         });
         if (!res || !res.ok) {
           showToast(`⚠️ ${(res && res.error) || "Kon tekstballonnetje niet opslaan."}`);
@@ -1986,14 +2104,31 @@
         if (currentUser && currentUser.id === target.id) {
           currentUser.ballonnetje = res.ballonnetje;
         }
+        closeBubbleModal();
         renderApp();
-        showToast(`💬 Tekstballonnetje bij ${target.naam} voor iedereen geplaatst!`);
+        showToast(
+          cleanText
+            ? `💬 Tekstballonnetje bij ${target.naam} opgeslagen!`
+            : `🗑️ Tekstballonnetje bij ${target.naam} leeggemaakt.`
+        );
       } catch (err) {
         console.error(err);
         showToast("⚠️ Opslaan mislukt — controleer je internetverbinding.");
       } finally {
         isBusyAction = false;
       }
+    }
+
+    async function saveSpeechBubble(e) {
+      e.preventDefault();
+      const ta = document.getElementById("bubble-modal-textarea");
+      if (!ta || !editingBubbleTargetId) return;
+      await persistSpeechBubble(editingBubbleTargetId, ta.value);
+    }
+
+    async function clearSpeechBubble() {
+      if (!editingBubbleTargetId) return;
+      await persistSpeechBubble(editingBubbleTargetId, "");
     }
 
     function renderAdminView() {
@@ -2040,7 +2175,6 @@
 
       return `
         ${renderSleighOverviewCard()}
-        ${renderBubbleComposerCard()}
         <section class="card">
           <div class="card-header">
             <h2 class="card-title">🛠️ Beheer — Kerst Alpaca Bende</h2>
@@ -2125,7 +2259,6 @@
 
       return `
         ${renderSleighOverviewCard()}
-        ${renderBubbleComposerCard()}
         <section class="card">
           <div class="profile-banner" style="justify-content:space-between; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:14px;">
@@ -2300,21 +2433,18 @@
     }
 
     function applyGameLockState() {
+      if (isGameRunning && editingBubbleTargetId) {
+        closeBubbleModal();
+      }
       const banner = document.getElementById("wish-lock-banner");
       const input = document.getElementById("wish-input");
       const submitBtn = document.getElementById("wish-submit-btn");
       const delBtns = document.querySelectorAll(".wish-del");
-      const bubbleSelect = document.getElementById("bubble-target-select");
-      const bubbleInput = document.getElementById("bubble-text-input");
-      const bubbleBtn = document.getElementById("bubble-submit-btn");
 
       if (banner) banner.classList.toggle("visible", isGameRunning);
       if (input) input.disabled = isGameRunning;
       if (submitBtn) submitBtn.disabled = isGameRunning;
       delBtns.forEach(b => { b.disabled = isGameRunning; });
-      if (bubbleSelect) bubbleSelect.disabled = isGameRunning;
-      if (bubbleInput) bubbleInput.disabled = isGameRunning;
-      if (bubbleBtn) bubbleBtn.disabled = isGameRunning;
     }
 
     function escapeHtml(str) {
@@ -3114,6 +3244,12 @@
       if (nextCode && nextCode !== activeSecretCode) {
         isDrawnRevealed = false;
         initSession(nextCode, false);
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && editingBubbleTargetId) {
+        closeBubbleModal();
       }
     });
 
