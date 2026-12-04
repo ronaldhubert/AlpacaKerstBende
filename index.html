@@ -1338,7 +1338,8 @@
           ? r.wensen_aantal
           : (Array.isArray(r.wensen) ? r.wensen.length : 0),
         ballonnetje: typeof r.ballonnetje === "string" ? r.ballonnetje : "",
-        score: typeof r.score === "number" ? r.score : 0
+        score: typeof r.score === "number" ? r.score : 0,
+        ballon_credits: typeof r.ballon_credits === "number" ? r.ballon_credits : 0
       };
     }
 
@@ -1988,8 +1989,44 @@
       window.addEventListener("pointerup", endDrag);
     }
 
+    function scrollToGameSection() {
+      const el = document.getElementById("game-section");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function goToGameFromBubbleModal() {
+      closeBubbleModal();
+      scrollToGameSection();
+    }
+
     function renderSleighOverviewCard() {
       const oneTrain = buildSingleSleighTrainHtml();
+      let creditsBadgeHtml = "";
+      if (currentUser) {
+        const isAdmin = currentUser.beheerder === "ja";
+        const credits = typeof currentUser.ballon_credits === "number" ? currentUser.ballon_credits : 0;
+        if (isAdmin) {
+          creditsBadgeHtml = `
+            <div style="margin:6px 0 2px; display:inline-flex; align-items:center; gap:6px; background:rgba(250,204,21,0.16); border:1px solid rgba(250,204,21,0.45); color:#fef08a; padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:800;">
+              🛠️ Beheerder • Onbeperkt ballonnetjes aanpassen
+            </div>
+          `;
+        } else if (credits > 0) {
+          creditsBadgeHtml = `
+            <div style="margin:6px 0 2px; display:inline-flex; align-items:center; gap:6px; background:rgba(34,197,94,0.2); border:1px solid rgba(134,239,172,0.5); color:#bbf7d0; padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:800;">
+              💬 Beurten voor anderen: ${credits} / 2 • Eigen ballonnetje altijd vrij
+            </div>
+          `;
+        } else {
+          creditsBadgeHtml = `
+            <div style="margin:6px 0 2px; display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(245,158,11,0.18); border:1px solid rgba(251,191,36,0.48); color:#fde68a; padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:800;">
+              <span>🔒 Beurten voor anderen: 0 / 2</span>
+              <button type="button" onclick="scrollToGameSection()" style="border:none; background:#f59e0b; color:#fff; border-radius:999px; padding:2px 8px; font-size:0.74rem; font-weight:800; cursor:pointer;">🎯 Speel spel (+2)</button>
+            </div>
+          `;
+        }
+      }
+
       return `
         <section class="card sleigh-card">
           <div class="card-header" style="margin-bottom:4px;">
@@ -1999,6 +2036,7 @@
           <p style="margin:0 0 4px; font-size:0.86rem; color:#cbd5e1;">
             Rudolph en de Kerstman trekken alle 9 familieleden vrolijk door het winterbos!${currentUser ? " Tik op een ballonnetje om de tekst aan te passen." : ""}
           </p>
+          ${creditsBadgeHtml}
           <div class="sleigh-sky-deco" aria-hidden="true">
             <span class="sky-star" style="left:8%; top:4px; animation-delay:0.1s;">✦</span>
             <span class="sky-star" style="left:27%; top:10px; animation-delay:0.7s;">★</span>
@@ -2045,15 +2083,51 @@
       if (!backdrop || !content) return;
 
       const currentVal = (target.ballonnetje || "").slice(0, BUBBLE_MAX_CHARS);
+      const isSelf = currentUser.id === target.id;
+      const isAdmin = currentUser.beheerder === "ja";
+      const credits = typeof currentUser.ballon_credits === "number" ? currentUser.ballon_credits : 0;
+
+      if (!isSelf && !isAdmin && credits < 1) {
+        content.innerHTML = `
+          <div class="bubble-modal-header">
+            <div class="avatar-wrap" style="width:52px; height:52px;">${renderAlpacaSvg(target.avatar)}</div>
+            <div>
+              <h3 id="bubble-modal-title" style="margin:0; font-size:1.1rem; color:var(--pine-dark);">🔒 Ballonnetje van ${escapeHtml(target.naam)}</h3>
+              <div style="font-size:0.82rem; color:#b45309; font-weight:700;">Je hebt 0 van 2 beurten over</div>
+            </div>
+          </div>
+          ${currentVal ? `
+            <div class="bubble-preview-wrap" style="margin-top:4px;">
+              <div style="font-size:0.72rem; color:#cbd5e1; font-weight:700;">Huidige tekst:</div>
+              <div class="bubble-preview-pill">💬 ${escapeHtml(currentVal)}</div>
+            </div>
+          ` : ""}
+          <p style="margin:0 0 14px; font-size:0.92rem; color:#334155; line-height:1.45;">
+            Speel eerst het <strong>30-seconden Kerst-Alpaca Knalspel</strong>! Per gespeeld potje mag je <strong>2x</strong> het ballonnetje van iemand anders aanpassen. Je eigen ballonnetje mag je altijd vrij wijzigen.
+          </p>
+          <div class="bubble-modal-actions">
+            <button type="button" class="btn btn-soft btn-sm" onclick="closeBubbleModal()">Sluiten</button>
+            <button type="button" class="btn btn-gold btn-sm" onclick="goToGameFromBubbleModal()">🎯 Naar het spel (+2 beurten)</button>
+          </div>
+        `;
+        backdrop.classList.add("open");
+        return;
+      }
+
       const len = currentVal.length;
       const counterClass = len >= BUBBLE_MAX_CHARS ? "full" : len >= 48 ? "warn" : "";
+      const roleHint = isSelf
+        ? "Jouw eigen ballonnetje — altijd vrij aan te passen"
+        : isAdmin
+          ? "Beheerder — onbeperkt aan te passen"
+          : `Kost 1 beurt — je hebt er nog ${credits} van 2 over`;
 
       content.innerHTML = `
         <div class="bubble-modal-header">
           <div class="avatar-wrap" style="width:52px; height:52px;">${renderAlpacaSvg(target.avatar)}</div>
           <div>
             <h3 id="bubble-modal-title" style="margin:0; font-size:1.1rem; color:var(--pine-dark);">💬 Ballonnetje van ${escapeHtml(target.naam)}</h3>
-            <div style="font-size:0.82rem; color:var(--text-muted);">Zichtbaar voor de hele familie in de arreslee</div>
+            <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">${escapeHtml(roleHint)}</div>
           </div>
         </div>
         <form onsubmit="saveSpeechBubble(event)">
@@ -2132,6 +2206,14 @@
           p_text: cleanText
         });
         if (!res || !res.ok) {
+          if (res && typeof res.ballon_credits === "number" && currentUser) {
+            currentUser.ballon_credits = res.ballon_credits;
+          }
+          if (res && res.needs_game) {
+            closeBubbleModal();
+            renderApp();
+            openBubbleModal(target.id);
+          }
           showToast(`⚠️ ${(res && res.error) || "Kon tekstballonnetje niet opslaan."}`);
           return;
         }
@@ -2139,12 +2221,19 @@
         if (currentUser && currentUser.id === target.id) {
           currentUser.ballonnetje = res.ballonnetje;
         }
+        if (currentUser && typeof res.ballon_credits === "number") {
+          currentUser.ballon_credits = res.ballon_credits;
+        }
         closeBubbleModal();
         renderApp();
+        const isOtherUser = currentUser && currentUser.id !== target.id && currentUser.beheerder !== "ja";
+        const creditsSuffix = isOtherUser
+          ? ` (nog ${currentUser.ballon_credits} / 2 beurten over)`
+          : "";
         showToast(
           cleanText
-            ? `💬 Tekstballonnetje bij ${target.naam} opgeslagen!`
-            : `🗑️ Tekstballonnetje bij ${target.naam} leeggemaakt.`
+            ? `💬 Tekstballonnetje bij ${target.naam} opgeslagen!${creditsSuffix}`
+            : `🗑️ Tekstballonnetje bij ${target.naam} leeggemaakt.${creditsSuffix}`
         );
       } catch (err) {
         console.error(err);
@@ -2978,26 +3067,38 @@
       startBtn.textContent = "▶ Start spel (30 sec)";
 
       if (currentUser && activeSecretCode) {
-        if (gameScore > currentUser.score) {
+        const wasRecord = gameScore > currentUser.score;
+        const rowMatch = rows.find(r => r.id === currentUser.id);
+        if (wasRecord) {
           currentUser.score = gameScore;
-          const rowMatch = rows.find(r => r.id === currentUser.id);
           if (rowMatch) rowMatch.score = gameScore;
-          showToast(`🏆 Nieuw persoonlijk record voor ${currentUser.naam}: ${gameScore} punten!`);
-          try {
-            const res = await supabaseRpc("save_high_score", {
-              p_code: activeSecretCode,
-              p_score: gameScore
-            });
-            if (res && res.ok) {
-              currentUser.score = res.score;
-              if (rowMatch) rowMatch.score = res.score;
+        }
+        try {
+          const res = await supabaseRpc("complete_game_round", {
+            p_code: activeSecretCode,
+            p_score: gameScore
+          });
+          if (res && res.ok) {
+            currentUser.score = res.score;
+            if (rowMatch) rowMatch.score = res.score;
+            if (typeof res.ballon_credits === "number") {
+              currentUser.ballon_credits = res.ballon_credits;
             }
-          } catch (err) {
-            console.error(err);
-            showToast("⚠️ Kon score niet opslaan in de ranglijst — controleer je internet.");
+            const isAdmin = currentUser.beheerder === "ja";
+            const creditMsg = !isAdmin && res.credits_refilled
+              ? " Je hebt weer 2 ballon-beurten voor anderen!"
+              : "";
+            if (res.is_new_record) {
+              showToast(`🏆 Nieuw record (${res.score} pt)!${creditMsg}`);
+            } else {
+              showToast(`⏱️ Tijd om (${gameScore} pt)!${creditMsg}`);
+            }
+          } else {
+            showToast(`⏱️ Tijd om! Score van ${currentUser.naam}: ${gameScore} punten!`);
           }
-        } else {
-          showToast(`⏱️ Tijd om! Score van ${currentUser.naam}: ${gameScore} punten!`);
+        } catch (err) {
+          console.error(err);
+          showToast("⚠️ Kon spelresultaat niet opslaan — controleer je internet.");
         }
       } else {
         showToast(`⏱️ Tijd om! Score: ${gameScore} punten (open je persoonlijke link om op te slaan).`);
