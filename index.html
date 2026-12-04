@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0c1d2e" />
-  <meta name="description" content="De Biermannen en Hubert's Kerst Alpaca Bende — Trek eenmalig de kerstlootjes, vul je verlanglijstje in en speel het 30-seconden Kerst-Alpaca Knalspel!" />
+  <meta name="description" content="De Biermannen en Hubert's Kerst Alpaca Bende — Vul je verlanglijstje in en speel het 30-seconden Kerst-Alpaca Knalspel!" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="🦙 De Biermannen en Hubert's Kerst Alpaca Bende" />
   <meta property="og:description" content="Open jouw persoonlijke kerstpagina voor je getrokken lootje, verlanglijstje, tekenfilm-arreslee en het Kerst-Alpaca Knalspel!" />
@@ -721,6 +721,7 @@
       touch-action: pan-y;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .sleigh-stage.dragging {
@@ -807,15 +808,15 @@
     /* Cartoon Curved Sleigh Carriage */
     .cartoon-carriage {
       position: relative;
-      width: 168px;
-      height: 184px;
+      width: 184px;
+      height: 190px;
       flex-shrink: 0;
       animation: wagonRock 2s ease-in-out infinite;
       filter: drop-shadow(0 6px 10px rgba(8, 22, 36, 0.38));
     }
 
     .cartoon-carriage.santa-carriage {
-      width: 182px;
+      width: 184px;
       height: 192px;
     }
 
@@ -850,18 +851,22 @@
     .carriage-caption {
       position: absolute;
       top: 76px;
-      left: 24px;
-      right: 18px;
+      left: 26px;
+      right: 22px;
       z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       text-align: center;
       pointer-events: none;
     }
 
     .carriage-name {
+      width: 100%;
       font-size: 0.86rem;
       font-weight: 900;
       color: #fef08a;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
       line-height: 1.15;
       white-space: nowrap;
       overflow: hidden;
@@ -873,15 +878,21 @@
     }
 
     .carriage-oneliner {
+      width: 100%;
       margin-top: 3px;
-      font-size: 0.69rem;
+      font-size: 0.67rem;
+      font-weight: 700;
       line-height: 1.18;
       color: #ffffff;
-      background: rgba(69, 10, 10, 0.55);
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 8px;
-      padding: 3px 5px;
+      padding: 3px 6px;
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -897,7 +908,7 @@
     /* Cartoon Speech Bubble above sleigh carriages */
     .speech-bubble-pill {
       position: absolute;
-      bottom: 184px;
+      bottom: 188px;
       left: 50%;
       transform: translateX(-50%);
       background: #ffffff;
@@ -910,7 +921,7 @@
       line-height: 1.28;
       width: max-content;
       min-width: 108px;
-      max-width: 186px;
+      max-width: 194px;
       text-align: center;
       white-space: normal;
       word-break: break-word;
@@ -1191,7 +1202,7 @@
     <header class="hero-header">
       <div class="hero-badge">🎄 Winterse Familietraditie • 9 Deelnemers</div>
       <h1 class="hero-title">🦙 De Biermannen en Hubert's Kerst Alpaca Bende</h1>
-      <p class="hero-sub">Trek eenmalig de kerstlootjes, vul je verlanglijstje in en jaag op de kerst-alpaca's voor de hoogste familiescore!</p>
+      <p class="hero-sub">Vul je verlanglijstje in en jaag op de kerst-alpaca's voor de hoogste familiescore!</p>
 
       <div class="mode-switch-wrap" id="role-switcher-wrap" style="display:none;">
         <div class="mode-switch">
@@ -1893,8 +1904,12 @@
     let sleighIsDragging = false;
     let sleighPointerId = null;
     let sleighStartX = 0;
+    let sleighStartY = 0;
     let sleighLastX = 0;
     let sleighDragMoved = false;
+    let sleighTouchActive = false;
+    let sleighTouchId = null;
+    let sleighTouchAxis = null;
     let sleighSuppressClickUntil = 0;
     let sleighLastFrameTs = 0;
     let sleighLoopStarted = false;
@@ -1944,12 +1959,92 @@
       if (!sleighLoopStarted) {
         sleighLoopStarted = true;
         requestAnimationFrame(tickSleighAnimation);
+        window.addEventListener("pointerup", e => {
+          if (e.pointerType === "touch") return;
+          if (!sleighIsDragging || (sleighPointerId !== null && e.pointerId !== sleighPointerId)) return;
+          if (sleighDragMoved) sleighSuppressClickUntil = performance.now() + 260;
+          sleighIsDragging = false;
+          sleighPointerId = null;
+          sleighDragMoved = false;
+          const st = document.getElementById("sleigh-stage");
+          if (st) st.classList.remove("dragging");
+        });
       }
 
       if (stage.dataset.dragBound === "1") return;
       stage.dataset.dragBound = "1";
 
+      // --- Mobile / Touch Events (bulletproof iOS Safari & Android Chrome) ---
+      stage.addEventListener("touchstart", e => {
+        if (!e.touches || e.touches.length === 0) return;
+        const t = e.touches[0];
+        sleighTouchActive = true;
+        sleighTouchId = t.identifier;
+        sleighTouchAxis = null;
+        sleighStartX = t.clientX;
+        sleighStartY = t.clientY;
+        sleighLastX = t.clientX;
+        sleighDragMoved = false;
+        sleighIsDragging = true;
+        stage.classList.add("dragging");
+      }, { passive: true });
+
+      stage.addEventListener("touchmove", e => {
+        if (!sleighTouchActive || !e.touches) return;
+        let t = null;
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === sleighTouchId) {
+            t = e.touches[i];
+            break;
+          }
+        }
+        if (!t) return;
+
+        const totalDx = t.clientX - sleighStartX;
+        const totalDy = t.clientY - sleighStartY;
+
+        if (!sleighTouchAxis && (Math.abs(totalDx) > 3 || Math.abs(totalDy) > 3)) {
+          sleighTouchAxis = Math.abs(totalDx) >= Math.abs(totalDy) ? "x" : "y";
+          if (sleighTouchAxis === "y") {
+            // Vertical page scroll: immediately release sleigh so it keeps moving
+            sleighTouchActive = false;
+            sleighTouchId = null;
+            sleighIsDragging = false;
+            stage.classList.remove("dragging");
+            return;
+          }
+        }
+
+        if (sleighTouchAxis === "x") {
+          e.preventDefault();
+          sleighDragMoved = true;
+          const dx = t.clientX - sleighLastX;
+          sleighLastX = t.clientX;
+          const halfWidth = track.scrollWidth / 2;
+          sleighOffsetPx = wrapSleighOffset(sleighOffsetPx + dx, halfWidth);
+          track.style.transform = `translate3d(${sleighOffsetPx}px, 0, 0)`;
+        }
+      }, { passive: false });
+
+      const endTouch = () => {
+        if (!sleighTouchActive && !sleighIsDragging) return;
+        if (sleighDragMoved) {
+          sleighSuppressClickUntil = performance.now() + 300;
+        }
+        sleighTouchActive = false;
+        sleighTouchId = null;
+        sleighTouchAxis = null;
+        sleighIsDragging = false;
+        sleighDragMoved = false;
+        stage.classList.remove("dragging");
+      };
+
+      stage.addEventListener("touchend", endTouch, { passive: true });
+      stage.addEventListener("touchcancel", endTouch, { passive: true });
+
+      // --- Desktop Mouse / Pen Events ---
       stage.addEventListener("pointerdown", e => {
+        if (e.pointerType === "touch") return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
         sleighIsDragging = true;
         sleighPointerId = e.pointerId;
@@ -1960,6 +2055,7 @@
       });
 
       stage.addEventListener("pointermove", e => {
+        if (e.pointerType === "touch") return;
         if (!sleighIsDragging || e.pointerId !== sleighPointerId) return;
         const dx = e.clientX - sleighLastX;
         sleighLastX = e.clientX;
@@ -1972,7 +2068,8 @@
         track.style.transform = `translate3d(${sleighOffsetPx}px, 0, 0)`;
       });
 
-      const endDrag = e => {
+      const endMouseDrag = e => {
+        if (e && e.pointerType === "touch") return;
         if (!sleighIsDragging || (e && sleighPointerId !== null && e.pointerId !== sleighPointerId)) return;
         if (sleighDragMoved) {
           sleighSuppressClickUntil = performance.now() + 260;
@@ -1983,10 +2080,9 @@
         stage.classList.remove("dragging");
       };
 
-      stage.addEventListener("pointerup", endDrag);
-      stage.addEventListener("pointercancel", endDrag);
-      stage.addEventListener("lostpointercapture", endDrag);
-      window.addEventListener("pointerup", endDrag);
+      stage.addEventListener("pointerup", endMouseDrag);
+      stage.addEventListener("pointercancel", endMouseDrag);
+      stage.addEventListener("lostpointercapture", endMouseDrag);
     }
 
     function scrollToGameSection() {
@@ -2031,11 +2127,8 @@
         <section class="card sleigh-card">
           <div class="card-header" style="margin-bottom:4px;">
             <h2 class="card-title">🎅🛷 De Kerst Alpaca Bende in de Arreslee</h2>
-            <span style="font-size:0.78rem; color:#fde047; font-weight:700;">✨ Rijdt automatisch • Sleep links/rechts</span>
           </div>
-          <p style="margin:0 0 4px; font-size:0.86rem; color:#cbd5e1;">
-            Rudolph en de Kerstman trekken alle 9 familieleden vrolijk door het winterbos!${currentUser ? " Tik op een ballonnetje om de tekst aan te passen." : ""}
-          </p>
+          ${currentUser ? `<p style="margin:0 0 4px; font-size:0.86rem; color:#cbd5e1;">Tik op een ballonnetje om de tekst aan te passen.</p>` : ""}
           ${creditsBadgeHtml}
           <div class="sleigh-sky-deco" aria-hidden="true">
             <span class="sky-star" style="left:8%; top:4px; animation-delay:0.1s;">✦</span>
