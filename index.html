@@ -1088,242 +1088,209 @@
 ];
 
     // =========================================================================
-    // 2. FLAT SINGLE-TABLE DATA STRUCTURE (1 row per participant)
+    // 2. SUPABASE CONFIGURATION & API CLIENT (Zero external dependencies)
     // =========================================================================
-    const STORAGE_KEY = "kerst_alpaca_bende_flat_v5";
+    const SUPABASE_URL = "https://ktrkjlfvdeftkigidbfh.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0jpLO5SccmUiMbJhT5wXBQ_1mQ14A0L";
+    const CODE_STORAGE_KEY = "kerst_alpaca_bende_code_v1";
 
-    const DEFAULT_FLAT_ROWS = [
-      {
-        id: "p1",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "ome Marco",
-        bijnaam: "Sneeuwwandelaar met bril",
-        beheerder: "nee",
-        geheime_code: "m4rc0-k3rst-81",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#f5f0e6", halter: "#c81e32", glasses: true, hat: "beanie", scarf: "#1e4d3a" }
-      },
-      {
-        id: "p2",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "tante Saskia",
-        bijnaam: "Kerstkransjes-proever",
-        beheerder: "nee",
-        geheime_code: "s4sk1a-sn33uw-29",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#e7d8c3", halter: "#16a34a", glasses: false, hat: "santa", scarf: "#c81e32" }
-      },
-      {
-        id: "p3",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "Julia",
-        bijnaam: "Dennenbos-sprinter",
-        beheerder: "nee",
-        geheime_code: "jul1a-st3r-54",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#ffffff", halter: "#c81e32", glasses: false, hat: "antlers", scarf: "#eab308" }
-      },
-      {
-        id: "p4",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "Sem",
-        bijnaam: "Sneeuwballen-kampioen",
-        beheerder: "nee",
-        geheime_code: "s3m-b3l-73",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#4a3222", halter: "#eab308", glasses: false, hat: "beanie", scarf: "#c81e32" }
-      },
-      {
-        id: "p5",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "Thijs",
-        bijnaam: "Wollige kuif-koning",
-        beheerder: "nee",
-        geheime_code: "th1js-w0l-62",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#f3ead8", halter: "#1e293b", glasses: false, hat: "santa", scarf: "#16a34a" }
-      },
-      {
-        id: "p6",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "Iris",
-        bijnaam: "Kerstlichtjes-spotter",
-        beheerder: "nee",
-        geheime_code: "1r1s-l1cht-95",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#9a5b32", halter: "#c81e32", glasses: false, hat: "antlers", scarf: "#2563eb" }
-      },
-      {
-        id: "p7",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "oma Mary",
-        bijnaam: "Warme chocolademelk-chef",
-        beheerder: "nee",
-        geheime_code: "m4ry-ch0c0-38",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#faf6ee", halter: "#9333ea", glasses: true, hat: "santa", scarf: "#eab308" }
-      },
-      {
-        id: "p8",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "ome Ronald",
-        bijnaam: "Opper-Alpaca van de Bende",
-        beheerder: "ja",
-        geheime_code: "r0n4ld-b44s-11",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#3b2618", halter: "#c81e32", glasses: true, hat: "beanie", scarf: "#eab308" }
-      },
-      {
-        id: "p9",
-        groepsnaam: "Kerst Alpaca Bende",
-        naam: "tante Daniëlle",
-        bijnaam: "Cadeau-inpak-expert",
-        beheerder: "nee",
-        geheime_code: "d4n13ll3-c4d34u-47",
-        getrokken_id: null,
-        wensen: [],
-        ballonnetje: "",
-        score: 0,
-        avatar: { fur: "#efe5d1", halter: "#c81e32", glasses: false, hat: "santa", scarf: "#1e4d3a" }
+    async function supabaseRpc(fnName, params = {}) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY
+        },
+        body: JSON.stringify(params)
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`Supabase RPC ${fnName} fout (${res.status}): ${errText}`);
       }
-    ];
+      return res.json();
+    }
 
     // =========================================================================
-    // 3. STATE & URL ACCESS HANDLING
+    // 3. STATE & SUPABASE SESSION HANDLING
     // =========================================================================
-    let rows = loadRows();
+    let rows = [];
     let currentUser = null;
+    let drawnPersonData = null;
+    let isLotsDrawn = false;
+    let adminShareCodes = null;
+    let activeSecretCode = null;
     let currentViewMode = "user";
     let isGameRunning = false;
     let isDrawnRevealed = false;
+    let isLoadingSession = true;
+    let sessionError = "";
+    let isBusyAction = false;
+    let lastStateSignature = "";
 
-    function loadRows() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length === 9) {
-            return parsed.map((r, idx) => ({
-              ...DEFAULT_FLAT_ROWS[idx],
-              ...r,
-              beheerder: DEFAULT_FLAT_ROWS[idx].naam === "ome Ronald" ? "ja" : "nee",
-              wensen: Array.isArray(r.wensen) ? r.wensen : [],
-              ballonnetje: typeof r.ballonnetje === "string" ? r.ballonnetje : "",
-              score: typeof r.score === "number" ? r.score : 0
-            }));
-          }
-        }
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_FLAT_ROWS));
-    }
-
-    function saveRows() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
-      } catch (e) {}
-    }
-
-    function parseHashPayload() {
+    function getCodeFromHash() {
       const hash = window.location.hash.replace(/^#/, "");
       if (!hash) return null;
       const params = new URLSearchParams(hash);
       const code = params.get("k");
-      const snap = params.get("d");
-      if (snap) {
-        try {
-          const decoded = JSON.parse(decodeURIComponent(escape(atob(snap))));
-          return { code, snapshot: decoded };
-        } catch (e) {}
-      }
-      return code ? { code, snapshot: null } : null;
+      return code ? code.trim() : null;
     }
 
-    function initSession() {
-      const payload = parseHashPayload();
-      if (payload && payload.code) {
-        if (payload.snapshot) {
-          if (payload.snapshot.drawn) {
-            const targetIdx = rows.findIndex(r => r.id === payload.snapshot.drawn.id);
-            if (targetIdx !== -1 && Array.isArray(payload.snapshot.drawn.wensen)) {
-              if (rows[targetIdx].wensen.length === 0 && payload.snapshot.drawn.wensen.length > 0) {
-                rows[targetIdx].wensen = payload.snapshot.drawn.wensen;
-              }
-            }
-          }
-          if (payload.snapshot.bubbles && typeof payload.snapshot.bubbles === "object") {
-            rows.forEach(r => {
-              if (!r.ballonnetje && typeof payload.snapshot.bubbles[r.id] === "string") {
-                r.ballonnetje = payload.snapshot.bubbles[r.id];
-              }
-            });
-            saveRows();
-          }
-        }
-        const found = rows.find(r => r.geheime_code === payload.code);
-        if (found) {
-          if (payload.snapshot && payload.snapshot.drawn && !found.getrokken_id) {
-            found.getrokken_id = payload.snapshot.drawn.id;
-            saveRows();
-          }
-          currentUser = found;
-          currentViewMode = found.beheerder === "ja" ? "admin" : "user";
-          return;
-        }
+    function getSavedCode() {
+      try {
+        return localStorage.getItem(CODE_STORAGE_KEY) || null;
+      } catch (e) {
+        return null;
       }
-      currentUser = rows.find(r => r.beheerder === "ja") || rows[0];
-      currentViewMode = "admin";
+    }
+
+    function setSavedCode(code) {
+      try {
+        if (code) localStorage.setItem(CODE_STORAGE_KEY, code);
+        else localStorage.removeItem(CODE_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function normalizeRow(r) {
+      return {
+        ...r,
+        beheerder: r.beheerder === true || r.beheerder === "ja" ? "ja" : "nee",
+        wensen: Array.isArray(r.wensen) ? r.wensen : [],
+        wensen_aantal: typeof r.wensen_aantal === "number"
+          ? r.wensen_aantal
+          : (Array.isArray(r.wensen) ? r.wensen.length : 0),
+        ballonnetje: typeof r.ballonnetje === "string" ? r.ballonnetje : "",
+        score: typeof r.score === "number" ? r.score : 0
+      };
+    }
+
+    function computeStateSignature(payload) {
+      return JSON.stringify({
+        rows: payload.participants || [],
+        me: payload.me || null,
+        drawn: payload.drawn || null,
+        is_drawn: Boolean(payload.is_drawn)
+      });
+    }
+
+    function applySessionPayload(payload, code, preserveMode) {
+      rows = (payload.participants || []).map(normalizeRow);
+      isLotsDrawn = Boolean(payload.is_drawn);
+
+      if (payload.me) {
+        const meNorm = normalizeRow(payload.me);
+        currentUser = meNorm;
+        drawnPersonData = payload.drawn || null;
+        adminShareCodes = payload.share_codes || null;
+        activeSecretCode = code;
+        setSavedCode(code);
+        sessionError = "";
+        if (!preserveMode) {
+          currentViewMode = meNorm.beheerder === "ja" ? "admin" : "user";
+        }
+      } else {
+        currentUser = null;
+        drawnPersonData = null;
+        adminShareCodes = null;
+        activeSecretCode = null;
+        currentViewMode = "user";
+      }
+
+      lastStateSignature = computeStateSignature(payload);
+    }
+
+    async function initSession(explicitCode = null, preserveMode = false) {
+      isLoadingSession = true;
+      sessionError = "";
+      renderApp();
+
+      const hashCode = getCodeFromHash();
+      const candidateCode = explicitCode || hashCode || getSavedCode();
+
+      try {
+        if (candidateCode) {
+          const data = await supabaseRpc("get_session_data", { p_code: candidateCode });
+          if (data && data.ok) {
+            applySessionPayload(data, candidateCode, preserveMode);
+            isLoadingSession = false;
+            renderApp();
+            return;
+          }
+          // Saved or typed code was invalid — clear stored code and show overview + code gate
+          if (!hashCode) setSavedCode(null);
+          sessionError = (data && data.error) || "Deze geheime code wordt niet herkend.";
+        }
+
+        const pub = await supabaseRpc("get_public_overview");
+        if (pub && pub.ok) {
+          applySessionPayload(pub, null, false);
+        }
+      } catch (err) {
+        console.error(err);
+        sessionError = "Kan even geen verbinding maken met de database. Controleer je internet en probeer opnieuw.";
+      }
+
+      isLoadingSession = false;
+      renderApp();
+    }
+
+    async function refreshSilently() {
+      if (isGameRunning || isBusyAction || isLoadingSession) return;
+      const activeEl = document.activeElement;
+      if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT" || activeEl.tagName === "TEXTAREA")) {
+        return;
+      }
+      try {
+        const data = activeSecretCode
+          ? await supabaseRpc("get_session_data", { p_code: activeSecretCode })
+          : await supabaseRpc("get_public_overview");
+        if (data && data.ok) {
+          const sig = computeStateSignature(data);
+          if (sig !== lastStateSignature) {
+            applySessionPayload(data, activeSecretCode, true);
+            renderApp();
+          }
+        }
+      } catch (e) {
+        // Silent background refresh ignores transient offline hiccups
+      }
+    }
+
+    async function submitManualCode(e) {
+      e.preventDefault();
+      const input = document.getElementById("access-code-input");
+      if (!input) return;
+      const code = input.value.trim();
+      if (!code) return;
+      isDrawnRevealed = false;
+      window.location.hash = `k=${encodeURIComponent(code)}`;
+      await initSession(code, false);
+      if (currentUser) {
+        showToast(`🎄 Welkom terug, ${currentUser.naam}!`);
+      }
+    }
+
+    async function clearSavedCode() {
+      setSavedCode(null);
+      activeSecretCode = null;
+      currentUser = null;
+      drawnPersonData = null;
+      adminShareCodes = null;
+      isDrawnRevealed = false;
+      if (window.location.hash) {
+        history.replaceState(null, "", window.location.href.split("#")[0]);
+      }
+      await initSession(null, false);
+      showToast("🔑 Uitgelogd — vul een andere code in of open een andere link.");
     }
 
     function buildPersonalShareUrl(participant) {
       const base = window.location.href.split("#")[0];
-      const drawn = participant.getrokken_id
-        ? rows.find(r => r.id === participant.getrokken_id)
-        : null;
-      const bubblesMap = {};
-      rows.forEach(r => {
-        if (r.ballonnetje) bubblesMap[r.id] = r.ballonnetje;
-      });
-      const snapshot = {
-        drawn: drawn
-          ? {
-              id: drawn.id,
-              naam: drawn.naam,
-              bijnaam: drawn.bijnaam,
-              wensen: drawn.wensen,
-              avatar: drawn.avatar
-            }
-          : null,
-        bubbles: bubblesMap
-      };
+      const code = adminShareCodes && adminShareCodes[participant.id]
+        ? adminShareCodes[participant.id]
+        : "";
+      if (!code) return base;
       const params = new URLSearchParams();
-      params.set("k", participant.geheime_code);
-      if (snapshot) {
-        params.set("d", btoa(unescape(encodeURIComponent(JSON.stringify(snapshot)))));
-      }
+      params.set("k", code);
       return `${base}#${params.toString()}`;
     }
 
@@ -1408,10 +1375,22 @@
         currentViewMode = "user";
       }
 
-      document.getElementById("active-player-label").textContent = `Speler: ${currentUser.naam}`;
+      document.getElementById("active-player-label").textContent = currentUser
+        ? `Speler: ${currentUser.naam}`
+        : "Speler: Gast (open je link voor score-opslag)";
 
       const main = document.getElementById("main-content");
-      if (isAdminUser && currentViewMode === "admin") {
+      if (isLoadingSession && rows.length === 0) {
+        main.innerHTML = `
+          <section class="card" style="text-align:center; padding:28px 18px;">
+            <div style="font-size:2.2rem; margin-bottom:8px;">🦙❄️</div>
+            <h2 class="card-title" style="justify-content:center;">Kerst Alpaca Bende wordt geladen...</h2>
+            <p style="margin:8px 0 0; color:var(--text-muted); font-size:0.92rem;">Even geduld, we halen de arreslee en gegevens uit de database.</p>
+          </section>
+        `;
+      } else if (!currentUser) {
+        main.innerHTML = renderAccessGateView();
+      } else if (isAdminUser && currentViewMode === "admin") {
         main.innerHTML = renderAdminView();
       } else {
         main.innerHTML = renderUserView();
@@ -1419,6 +1398,36 @@
 
       applyGameLockState();
       renderLeaderboard();
+    }
+
+    function renderAccessGateView() {
+      const sleighHtml = rows.length ? renderSleighOverviewCard() : "";
+      const errorHtml = sessionError
+        ? `<div style="background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; border-radius:12px; padding:10px 12px; font-size:0.88rem; font-weight:700; margin-bottom:12px;">⚠️ ${escapeHtml(sessionError)}</div>`
+        : "";
+      return `
+        ${sleighHtml}
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">🔑 Open jouw persoonlijke Kerstpagina</h2>
+          </div>
+          <p style="margin:0 0 12px; font-size:0.93rem; color:#475569; line-height:1.45;">
+            Open de persoonlijke WhatsApp-link die je van <strong>ome Ronald</strong> hebt gekregen, of vul hieronder jouw geheime code in om je lootje en verlanglijstje te bekijken.
+          </p>
+          ${errorHtml}
+          <form class="wish-form" onsubmit="submitManualCode(event)">
+            <input
+              type="text"
+              id="access-code-input"
+              class="wish-input"
+              placeholder="Plak hier jouw geheime code (bijv. k-...)"
+              autocomplete="off"
+              required
+            />
+            <button type="submit" class="btn btn-primary">🎄 Openen</button>
+          </form>
+        </section>
+      `;
     }
 
     function switchRoleMode(mode) {
@@ -1677,7 +1686,7 @@
     }
 
     function selectBubbleRecipient(participantId) {
-      if (isGameRunning) return;
+      if (isGameRunning || !currentUser) return;
       selectedBubbleTargetId = participantId;
       renderApp();
       const card = document.getElementById("bubble-composer-card");
@@ -1691,9 +1700,9 @@
       renderApp();
     }
 
-    function saveSpeechBubble(e) {
+    async function saveSpeechBubble(e) {
       e.preventDefault();
-      if (isGameRunning) return;
+      if (isGameRunning || isBusyAction || !activeSecretCode) return;
       const selectEl = document.getElementById("bubble-target-select");
       const inputEl = document.getElementById("bubble-text-input");
       if (!selectEl || !inputEl) return;
@@ -1701,15 +1710,34 @@
       if (!target) return;
       const text = inputEl.value.trim();
       if (!text) return;
-      // Save only the latest speech bubble text directly on that participant's profile row
-      target.ballonnetje = text;
-      saveRows();
-      renderApp();
-      showToast(`💬 Tekstballonnetje bij ${target.naam} geplaatst!`);
+
+      isBusyAction = true;
+      try {
+        const res = await supabaseRpc("set_speech_bubble", {
+          p_code: activeSecretCode,
+          p_target_id: target.id,
+          p_text: text
+        });
+        if (!res || !res.ok) {
+          showToast(`⚠️ ${(res && res.error) || "Kon tekstballonnetje niet opslaan."}`);
+          return;
+        }
+        target.ballonnetje = res.ballonnetje;
+        if (currentUser && currentUser.id === target.id) {
+          currentUser.ballonnetje = res.ballonnetje;
+        }
+        renderApp();
+        showToast(`💬 Tekstballonnetje bij ${target.naam} voor iedereen geplaatst!`);
+      } catch (err) {
+        console.error(err);
+        showToast("⚠️ Opslaan mislukt — controleer je internetverbinding.");
+      } finally {
+        isBusyAction = false;
+      }
     }
 
     function renderAdminView() {
-      const isDrawn = rows.every(r => Boolean(r.getrokken_id));
+      const isDrawn = isLotsDrawn;
 
       const cardsHtml = rows.map(p => {
         const shareUrl = buildPersonalShareUrl(p);
@@ -1720,6 +1748,7 @@
             : `Open jouw persoonlijke kerstpagina om alvast je verlanglijstje in te vullen:\n${shareUrl}`)
         );
         const waHref = `https://wa.me/?text=${waText}`;
+        const wishCount = typeof p.wensen_aantal === "number" ? p.wensen_aantal : p.wensen.length;
 
         return `
           <div class="member-card">
@@ -1731,7 +1760,7 @@
                   ${p.beheerder === "ja" ? '<span style="font-size:0.72rem;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:999px;">Beheerder</span>' : ""}
                 </h3>
                 <span class="member-tag">${escapeHtml(p.bijnaam)}</span>
-                <div class="member-meta">🎁 ${p.wensen.length} ${p.wensen.length === 1 ? "wens" : "wensen"} • 🏆 ${p.score} pt</div>
+                <div class="member-meta">🎁 ${wishCount} ${wishCount === 1 ? "wens" : "wensen"} • 🏆 ${p.score} pt</div>
               </div>
             </div>
             <div class="member-actions">
@@ -1758,13 +1787,13 @@
           </div>
 
           <p style="margin:0 0 14px; font-size:0.93rem; color:#475569; line-height:1.45;">
-            Trek hieronder eenmalig de lootjes in één gesloten kring (iedereen koopt voor 1 persoon en krijgt van 1 persoon). De uitkomst blijft geheim; deel daarna per deelnemer hun eigen WhatsApp-link.
+            Trek hieronder eenmalig de lootjes in één gesloten kring (iedereen koopt voor 1 persoon en krijgt van 1 persoon). De uitkomst blijft veilig opgeslagen en geheim in Supabase; deel daarna per deelnemer hun eigen WhatsApp-link.
           </p>
 
           ${
             isDrawn
               ? `<div style="background:#f0fdf4; border:1px solid #86efac; color:#166534; padding:12px 14px; border-radius:14px; font-weight:700; font-size:0.92rem; margin-bottom:14px;">
-                  🔒 De eenmalige loting is definitief vergrendeld. Schakel bovenaan naar <strong>Gebruikersmodus</strong> om jouw eigen lootje en verlanglijstje te bekijken!
+                  🔒 De eenmalige loting is definitief vergrendeld in de database. Schakel bovenaan naar <strong>Gebruikersmodus</strong> om jouw eigen lootje en verlanglijstje te bekijken!
                 </div>`
               : `<button type="button" class="btn btn-primary btn-block" onclick="drawLotsOnce()" style="margin-bottom:14px; font-size:1rem; padding:14px;">
                   🎲 Trek eenmalig de lootjes!
@@ -1779,9 +1808,7 @@
     }
 
     function renderUserView() {
-      const drawnPerson = currentUser.getrokken_id
-        ? rows.find(r => r.id === currentUser.getrokken_id)
-        : null;
+      const drawnPerson = drawnPersonData;
 
       const wishesHtml = currentUser.wensen.length
         ? currentUser.wensen.map((w, i) => `
@@ -1809,8 +1836,9 @@
           </div>
         `;
       } else {
-        const drawnWishes = drawnPerson.wensen.length
-          ? drawnPerson.wensen.map(w => `<li class="wish-item"><span>✨ ${escapeHtml(w)}</span></li>`).join("")
+        const drawnWishesList = Array.isArray(drawnPerson.wensen) ? drawnPerson.wensen : [];
+        const drawnWishes = drawnWishesList.length
+          ? drawnWishesList.map(w => `<li class="wish-item"><span>✨ ${escapeHtml(w)}</span></li>`).join("")
           : `<li style="color:#64748b; font-size:0.9rem;">Nog geen wensen ingevuld door ${escapeHtml(drawnPerson.naam)}.</li>`;
 
         drawnSectionHtml = `
@@ -1836,13 +1864,16 @@
         ${renderSleighOverviewCard()}
         ${renderBubbleComposerCard()}
         <section class="card">
-          <div class="profile-banner">
-            <div class="avatar-wrap">${renderAlpacaSvg(currentUser.avatar)}</div>
-            <div>
-              <div style="font-size:0.78rem; font-weight:800; color:var(--festive-red); text-transform:uppercase;">Jouw Kerstpagina</div>
-              <h2 style="margin:2px 0; font-size:1.35rem; color:#0f172a;">Hoi ${escapeHtml(currentUser.naam)}!</h2>
-              <span class="member-tag">${escapeHtml(currentUser.bijnaam)}</span>
+          <div class="profile-banner" style="justify-content:space-between; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:14px;">
+              <div class="avatar-wrap">${renderAlpacaSvg(currentUser.avatar)}</div>
+              <div>
+                <div style="font-size:0.78rem; font-weight:800; color:var(--festive-red); text-transform:uppercase;">Jouw Kerstpagina</div>
+                <h2 style="margin:2px 0; font-size:1.35rem; color:#0f172a;">Hoi ${escapeHtml(currentUser.naam)}!</h2>
+                <span class="member-tag">${escapeHtml(currentUser.bijnaam)}</span>
+              </div>
             </div>
+            <button type="button" class="btn btn-soft btn-sm" onclick="clearSavedCode()" title="Wissel van persoon op dit apparaat">🔄 Wissel code</button>
           </div>
 
           ${drawnSectionHtml}
@@ -1878,30 +1909,34 @@
     }
 
     // =========================================================================
-    // 6. LOTTERY & WISHLIST ACTIONS
+    // 6. LOTTERY & WISHLIST ACTIONS (Persisted in Supabase)
     // =========================================================================
-    function drawLotsOnce() {
-      if (!currentUser || currentUser.beheerder !== "ja") return;
-      if (rows.every(r => Boolean(r.getrokken_id))) {
+    async function drawLotsOnce() {
+      if (!currentUser || currentUser.beheerder !== "ja" || isBusyAction) return;
+      if (isLotsDrawn) {
         showToast("De lootjes zijn al getrokken!");
         return;
       }
 
-      const indices = rows.map((_, i) => i);
-      for (let i = indices.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [indices[i], indices[j]] = [indices[j], indices[i]];
+      isBusyAction = true;
+      try {
+        const res = await supabaseRpc("draw_lots_once", { p_admin_code: activeSecretCode });
+        if (!res || !res.ok) {
+          showToast(`⚠️ ${(res && res.error) || "Loting mislukt."}`);
+          return;
+        }
+        await initSession(activeSecretCode, true);
+        if (res.already_drawn) {
+          showToast("De lootjes waren al getrokken!");
+        } else {
+          showToast("🎄 De lootjes zijn eenmalig getrokken en veilig opgeslagen!");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("⚠️ Loting mislukt — controleer je internetverbinding.");
+      } finally {
+        isBusyAction = false;
       }
-
-      for (let k = 0; k < indices.length; k++) {
-        const giverIdx = indices[k];
-        const receiverIdx = indices[(k + 1) % indices.length];
-        rows[giverIdx].getrokken_id = rows[receiverIdx].id;
-      }
-
-      saveRows();
-      renderApp();
-      showToast("🎄 De lootjes zijn eenmalig getrokken!");
     }
 
     function copyShareLink(participantId) {
@@ -1941,25 +1976,64 @@
       renderApp();
     }
 
-    function addWish(e) {
+    async function addWish(e) {
       e.preventDefault();
-      if (isGameRunning) return;
+      if (isGameRunning || isBusyAction || !currentUser || !activeSecretCode) return;
       const input = document.getElementById("wish-input");
       if (!input) return;
       const val = input.value.trim();
       if (!val) return;
-      currentUser.wensen.push(val);
-      saveRows();
-      renderApp();
-      showToast("🎁 Wens toegevoegd aan jouw lijstje!");
+
+      const nextWishes = [...currentUser.wensen, val];
+      isBusyAction = true;
+      try {
+        const res = await supabaseRpc("update_my_wishes", {
+          p_code: activeSecretCode,
+          p_wensen: nextWishes
+        });
+        if (!res || !res.ok) {
+          showToast(`⚠️ ${(res && res.error) || "Wens opslaan mislukt."}`);
+          return;
+        }
+        currentUser.wensen = res.wensen;
+        currentUser.wensen_aantal = res.wensen_aantal;
+        const rowMatch = rows.find(r => r.id === currentUser.id);
+        if (rowMatch) rowMatch.wensen_aantal = res.wensen_aantal;
+        renderApp();
+        showToast("🎁 Wens opgeslagen op jouw verlanglijstje!");
+      } catch (err) {
+        console.error(err);
+        showToast("⚠️ Opslaan mislukt — controleer je internetverbinding.");
+      } finally {
+        isBusyAction = false;
+      }
     }
 
-    function removeWish(idx) {
-      if (isGameRunning) return;
-      currentUser.wensen.splice(idx, 1);
-      saveRows();
-      renderApp();
-      showToast("🗑️ Wens verwijderd.");
+    async function removeWish(idx) {
+      if (isGameRunning || isBusyAction || !currentUser || !activeSecretCode) return;
+      const nextWishes = currentUser.wensen.filter((_, i) => i !== idx);
+      isBusyAction = true;
+      try {
+        const res = await supabaseRpc("update_my_wishes", {
+          p_code: activeSecretCode,
+          p_wensen: nextWishes
+        });
+        if (!res || !res.ok) {
+          showToast(`⚠️ ${(res && res.error) || "Verwijderen mislukt."}`);
+          return;
+        }
+        currentUser.wensen = res.wensen;
+        currentUser.wensen_aantal = res.wensen_aantal;
+        const rowMatch = rows.find(r => r.id === currentUser.id);
+        if (rowMatch) rowMatch.wensen_aantal = res.wensen_aantal;
+        renderApp();
+        showToast("🗑️ Wens verwijderd.");
+      } catch (err) {
+        console.error(err);
+        showToast("⚠️ Verwijderen mislukt — controleer je internetverbinding.");
+      } finally {
+        isBusyAction = false;
+      }
     }
 
     function applyGameLockState() {
@@ -2339,7 +2413,7 @@
       }, 1000);
     }
 
-    function endGame() {
+    async function endGame() {
       isGameRunning = false;
       slowMoEndTime = 0;
       clearInterval(gameTimerInterval);
@@ -2351,12 +2425,30 @@
       startBtn.disabled = false;
       startBtn.textContent = "▶ Start spel (30 sec)";
 
-      if (currentUser && gameScore > currentUser.score) {
-        currentUser.score = gameScore;
-        saveRows();
-        showToast(`🏆 Nieuw persoonlijk record voor ${currentUser.naam}: ${gameScore} punten!`);
+      if (currentUser && activeSecretCode) {
+        if (gameScore > currentUser.score) {
+          currentUser.score = gameScore;
+          const rowMatch = rows.find(r => r.id === currentUser.id);
+          if (rowMatch) rowMatch.score = gameScore;
+          showToast(`🏆 Nieuw persoonlijk record voor ${currentUser.naam}: ${gameScore} punten!`);
+          try {
+            const res = await supabaseRpc("save_high_score", {
+              p_code: activeSecretCode,
+              p_score: gameScore
+            });
+            if (res && res.ok) {
+              currentUser.score = res.score;
+              if (rowMatch) rowMatch.score = res.score;
+            }
+          } catch (err) {
+            console.error(err);
+            showToast("⚠️ Kon score niet opslaan in de ranglijst — controleer je internet.");
+          }
+        } else {
+          showToast(`⏱️ Tijd om! Score van ${currentUser.naam}: ${gameScore} punten!`);
+        }
       } else {
-        showToast(`⏱️ Tijd om! Score van ${currentUser.naam}: ${gameScore} punten!`);
+        showToast(`⏱️ Tijd om! Score: ${gameScore} punten (open je persoonlijke link om op te slaan).`);
       }
 
       renderApp();
@@ -2377,7 +2469,7 @@
         <div class="lb-row ${idx === 0 && p.score > 0 ? "top-1" : ""}">
           <div class="lb-left">
             <span>${idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}.`}</span>
-            <span class="lb-name">${escapeHtml(p.naam)} ${p.id === currentUser.id ? "(jij)" : ""}</span>
+            <span class="lb-name">${escapeHtml(p.naam)} ${currentUser && p.id === currentUser.id ? "(jij)" : ""}</span>
           </div>
           <span class="lb-score">${p.score} pt</span>
         </div>
@@ -2754,13 +2846,32 @@
       buildLightsBar();
     });
 
+    window.addEventListener("hashchange", () => {
+      const nextCode = getCodeFromHash();
+      if (nextCode && nextCode !== activeSecretCode) {
+        isDrawnRevealed = false;
+        initSession(nextCode, false);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        refreshSilently();
+      }
+    });
+
+    setInterval(() => {
+      if (document.visibilityState === "visible") {
+        refreshSilently();
+      }
+    }, 15000);
+
     initFartAudioPool();
-    initSession();
     resizeCanvases();
     buildLightsBar();
-    renderApp();
     drawSnow();
     updateAndDrawGame();
+    initSession();
   </script>
 </body>
 </html>
