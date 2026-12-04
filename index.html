@@ -895,6 +895,19 @@
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      pointer-events: auto;
+    }
+
+    .carriage-oneliner.is-own-quote {
+      cursor: pointer;
+      border-color: rgba(134, 239, 172, 0.7);
+      background: rgba(20, 83, 45, 0.72);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .carriage-oneliner.is-own-quote:hover {
+      border-color: #fde047;
+      background: rgba(22, 101, 52, 0.9);
     }
 
     .cartoon-tow-rope {
@@ -1874,7 +1887,7 @@
             ${renderCartoonSleighShellSvg("member", isMe)}
             <div class="carriage-caption">
               <div class="carriage-name">${escapeHtml(p.naam)} ${isMe ? "⭐" : ""}</div>
-              <div class="carriage-oneliner">“${escapeHtml(p.bijnaam)}”</div>
+              <div class="carriage-oneliner ${isMe ? "is-own-quote" : ""}" onclick="onCarriageQuoteClick(event, '${p.id}')" title="${isMe ? "Tik om jouw eigen quote aan te passen" : ""}">“${escapeHtml(p.bijnaam)}”${isMe ? " ✏️" : ""}</div>
             </div>
           </div>
         `;
@@ -2159,6 +2172,16 @@
     function onSpeechBubbleClick(e, participantId) {
       if (e) e.stopPropagation();
       openBubbleModal(participantId);
+    }
+
+    function onCarriageQuoteClick(e, participantId) {
+      if (e) e.stopPropagation();
+      if (isGameRunning || !currentUser || performance.now() < sleighSuppressClickUntil) return;
+      if (currentUser.id !== participantId) {
+        showToast("✏️ Je mag alleen je eigen quote aanpassen.");
+        return;
+      }
+      openQuoteModal(participantId);
     }
 
     function selectBubbleRecipient(participantId) {
@@ -2603,8 +2626,7 @@
                 <div style="font-size:0.78rem; font-weight:800; color:var(--festive-red); text-transform:uppercase;">Jouw Kerstpagina</div>
                 <h2 style="margin:2px 0; font-size:1.35rem; color:#0f172a;">Hoi ${escapeHtml(currentUser.naam)}!</h2>
                 <div class="quote-row">
-                  <span class="member-tag" style="cursor:pointer;" onclick="openQuoteModal('${currentUser.id}')" title="Klik om jouw quote aan te passen">“${escapeHtml(currentUser.bijnaam)}”</span>
-                  <button type="button" class="quote-edit-btn" onclick="openQuoteModal('${currentUser.id}')" title="Jouw eigen quote wijzigen">✏️ Quote wijzigen</button>
+                  <button type="button" class="quote-edit-btn" onclick="openQuoteModal('${currentUser.id}')" title="Klik om jouw eigen quote aan te passen" style="font-size:0.84rem; padding:4px 10px;">“${escapeHtml(currentUser.bijnaam)}” ✏️</button>
                 </div>
               </div>
             </div>
