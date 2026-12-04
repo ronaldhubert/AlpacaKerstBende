@@ -998,11 +998,70 @@
       animation: earWiggle 3.2s ease-in-out infinite;
     }
 
+    .pin-form {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .pin-boxes {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .pin-box {
+      width: 60px;
+      height: 68px;
+      border-radius: 16px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      text-align: center;
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: var(--bg-top);
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease, background 0.16s ease;
+      caret-color: var(--festive-red);
+      -moz-appearance: textfield;
+    }
+
+    .pin-box:focus {
+      border-color: var(--festive-red);
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(200, 30, 50, 0.16);
+      transform: translateY(-2px);
+    }
+
+    .pin-box.filled {
+      border-color: var(--pine-mid);
+      background: #f0fdf4;
+    }
+
+    .admin-pin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0f172a;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 8px;
+      letter-spacing: 0.08em;
+    }
+
     @media (max-width: 480px) {
       .card { padding: 14px; }
       .btn { padding: 10px 12px; font-size: 0.88rem; }
       .mode-btn { padding: 7px 10px; font-size: 0.8rem; }
       .members-grid { grid-template-columns: 1fr; }
+      .pin-boxes { gap: 9px; }
+      .pin-box { width: 54px; height: 62px; font-size: 1.65rem; }
     }
   </style>
 </head>
@@ -1204,7 +1263,9 @@
       renderApp();
 
       const hashCode = getCodeFromHash();
-      const candidateCode = explicitCode || hashCode || getSavedCode();
+      const savedCode = getSavedCode();
+      const candidateCode = explicitCode || hashCode || savedCode;
+      const fromSavedOnly = !explicitCode && !hashCode && Boolean(savedCode);
 
       try {
         if (candidateCode) {
@@ -1215,9 +1276,11 @@
             renderApp();
             return;
           }
-          // Saved or typed code was invalid — clear stored code and show overview + code gate
+          // Saved or typed code was invalid — clear stored code
           if (!hashCode) setSavedCode(null);
-          sessionError = (data && data.error) || "Deze geheime code wordt niet herkend.";
+          if (!fromSavedOnly) {
+            sessionError = "Onbekende 4-cijferige code. Controleer je cijfers en probeer opnieuw.";
+          }
         }
 
         const pub = await supabaseRpc("get_public_overview");
@@ -1255,18 +1318,105 @@
       }
     }
 
-    async function submitManualCode(e) {
+    function getPinInputs() {
+      return [0, 1, 2, 3].map(i => document.getElementById(`pin-digit-${i}`)).filter(Boolean);
+    }
+
+    function readPinValue() {
+      return getPinInputs().map(el => el.value.replace(/\D/g, "")).join("");
+    }
+
+    function updatePinBoxStyles() {
+      getPinInputs().forEach(el => {
+        el.classList.toggle("filled", el.value.length === 1);
+      });
+    }
+
+    function onPinInput(idx, el) {
+      const digits = (el.value || "").replace(/\D/g, "");
+      const inputs = getPinInputs();
+
+      if (digits.length > 1) {
+        // Multi-digit entry (autofill / paste / swipe keyboard)
+        for (let i = 0; i < 4; i++) {
+          if (inputs[i]) inputs[i].value = digits[i] || "";
+        }
+        updatePinBoxStyles();
+        const nextIdx = Math.min(digits.length, 3);
+        if (inputs[nextIdx]) inputs[nextIdx].focus();
+        if (digits.length >= 4) submitPinCode(digits.slice(0, 4));
+        return;
+      }
+
+      el.value = digits;
+      updatePinBoxStyles();
+
+      if (digits.length === 1 && idx < 3 && inputs[idx + 1]) {
+        inputs[idx + 1].focus();
+      }
+
+      const full = readPinValue();
+      if (full.length === 4) {
+        submitPinCode(full);
+      }
+    }
+
+    function onPinKeyDown(idx, e) {
+      const inputs = getPinInputs();
+      if (e.key === "Backspace") {
+        if (!inputs[idx].value && idx > 0) {
+          e.preventDefault();
+          inputs[idx - 1].value = "";
+          inputs[idx - 1].focus();
+          updatePinBoxStyles();
+        }
+      } else if (e.key === "ArrowLeft" && idx > 0) {
+        e.preventDefault();
+        inputs[idx - 1].focus();
+      } else if (e.key === "ArrowRight" && idx < 3) {
+        e.preventDefault();
+        inputs[idx + 1].focus();
+      }
+    }
+
+    function onPinPaste(e) {
       e.preventDefault();
-      const input = document.getElementById("access-code-input");
-      if (!input) return;
-      const code = input.value.trim();
-      if (!code) return;
+      const text = (e.clipboardData || window.clipboardData).getData("text") || "";
+      const digits = text.replace(/\D/g, "").slice(0, 4);
+      if (!digits) return;
+      const inputs = getPinInputs();
+      for (let i = 0; i < 4; i++) {
+        if (inputs[i]) inputs[i].value = digits[i] || "";
+      }
+      updatePinBoxStyles();
+      const focusIdx = Math.min(digits.length, 3);
+      if (inputs[focusIdx]) inputs[focusIdx].focus();
+      if (digits.length === 4) {
+        submitPinCode(digits);
+      }
+    }
+
+    async function submitPinCode(code) {
+      if (isLoadingSession || isBusyAction) return;
+      if (!/^\d{4}$/.test(code)) {
+        sessionError = "Vul alle 4 cijfers van jouw persoonlijke code in.";
+        renderApp();
+        return;
+      }
       isDrawnRevealed = false;
       window.location.hash = `k=${encodeURIComponent(code)}`;
       await initSession(code, false);
       if (currentUser) {
         showToast(`🎄 Welkom terug, ${currentUser.naam}!`);
+      } else {
+        const firstBox = document.getElementById("pin-digit-0");
+        if (firstBox) firstBox.focus();
       }
+    }
+
+    async function submitManualCode(e) {
+      e.preventDefault();
+      await submitPinCode(readPinValue());
     }
 
     async function clearSavedCode() {
@@ -1403,28 +1553,40 @@
     function renderAccessGateView() {
       const sleighHtml = rows.length ? renderSleighOverviewCard() : "";
       const errorHtml = sessionError
-        ? `<div style="background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; border-radius:12px; padding:10px 12px; font-size:0.88rem; font-weight:700; margin-bottom:12px;">⚠️ ${escapeHtml(sessionError)}</div>`
+        ? `<div style="background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; border-radius:12px; padding:10px 12px; font-size:0.88rem; font-weight:700; margin-bottom:12px; text-align:center;">⚠️ ${escapeHtml(sessionError)}</div>`
         : "";
+      const pinInputsHtml = [0, 1, 2, 3].map(i => `
+        <input
+          type="text"
+          id="pin-digit-${i}"
+          class="pin-box"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="4"
+          autocomplete="${i === 0 ? "one-time-code" : "off"}"
+          aria-label="Cijfer ${i + 1} van je 4-cijferige code"
+          oninput="onPinInput(${i}, this)"
+          onkeydown="onPinKeyDown(${i}, event)"
+          onpaste="onPinPaste(event)"
+          onfocus="this.select()"
+        />
+      `).join("");
+
       return `
         ${sleighHtml}
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">🔑 Open jouw persoonlijke Kerstpagina</h2>
+        <section class="card" style="text-align:center;">
+          <div class="card-header" style="justify-content:center;">
+            <h2 class="card-title">🔑 Vul jouw 4-cijferige code in</h2>
           </div>
-          <p style="margin:0 0 12px; font-size:0.93rem; color:#475569; line-height:1.45;">
-            Open de persoonlijke WhatsApp-link die je van <strong>ome Ronald</strong> hebt gekregen, of vul hieronder jouw geheime code in om je lootje en verlanglijstje te bekijken.
+          <p style="margin:0 0 14px; font-size:0.93rem; color:#475569; line-height:1.45;">
+            Open de persoonlijke WhatsApp-link van <strong>ome Ronald</strong>, of typ hieronder je <strong>4-cijferige code</strong> om je lootje en verlanglijstje te bekijken.
           </p>
           ${errorHtml}
-          <form class="wish-form" onsubmit="submitManualCode(event)">
-            <input
-              type="text"
-              id="access-code-input"
-              class="wish-input"
-              placeholder="Plak hier jouw geheime code (bijv. k-...)"
-              autocomplete="off"
-              required
-            />
-            <button type="submit" class="btn btn-primary">🎄 Openen</button>
+          <form class="pin-form" onsubmit="submitManualCode(event)">
+            <div class="pin-boxes">
+              ${pinInputsHtml}
+            </div>
+            <button type="submit" class="btn btn-primary" style="min-width:210px;">🎄 Open mijn kerstpagina</button>
           </form>
         </section>
       `;
@@ -1741,8 +1903,10 @@
 
       const cardsHtml = rows.map(p => {
         const shareUrl = buildPersonalShareUrl(p);
+        const pinCode = adminShareCodes && adminShareCodes[p.id] ? adminShareCodes[p.id] : "";
         const waText = encodeURIComponent(
           `🎄 Hoi ${p.naam}! Welkom bij de Kerst Alpaca Bende 🦙\n` +
+          (pinCode ? `🔑 Jouw persoonlijke code: ${pinCode}\n` : "") +
           (isDrawn
             ? `De lootjes zijn getrokken! Open jouw persoonlijke kerstpagina om te zien wie jij hebt getrokken en om je verlanglijstje bij te werken:\n${shareUrl}`
             : `Open jouw persoonlijke kerstpagina om alvast je verlanglijstje in te vullen:\n${shareUrl}`)
@@ -1761,6 +1925,7 @@
                 </h3>
                 <span class="member-tag">${escapeHtml(p.bijnaam)}</span>
                 <div class="member-meta">🎁 ${wishCount} ${wishCount === 1 ? "wens" : "wensen"} • 🏆 ${p.score} pt</div>
+                ${pinCode ? `<div class="admin-pin-pill">🔑 Code: ${escapeHtml(pinCode)}</div>` : ""}
               </div>
             </div>
             <div class="member-actions">
