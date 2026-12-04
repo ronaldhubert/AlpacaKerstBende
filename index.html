@@ -717,6 +717,14 @@
       padding: 12px 0 18px;
       border-radius: 16px;
       background: radial-gradient(circle at 82% 22%, rgba(254, 240, 138, 0.22), transparent 36%);
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .sleigh-stage.dragging {
+      cursor: grabbing;
     }
 
     .sleigh-scenery {
@@ -751,18 +759,7 @@
     .sleigh-marquee-track {
       display: flex;
       width: max-content;
-      animation: sleighDriveLeft 36s linear infinite;
       will-change: transform;
-    }
-
-    .sleigh-stage:hover .sleigh-marquee-track,
-    .sleigh-stage:active .sleigh-marquee-track {
-      animation-play-state: paused;
-    }
-
-    @keyframes sleighDriveLeft {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
     }
 
     .sleigh-train {
@@ -1548,6 +1545,7 @@
 
       applyGameLockState();
       renderLeaderboard();
+      initSleighInteraction();
     }
 
     function renderAccessGateView() {
@@ -1764,13 +1762,113 @@
       `;
     }
 
+    let sleighOffsetPx = 0;
+    let sleighIsDragging = false;
+    let sleighPointerId = null;
+    let sleighStartX = 0;
+    let sleighLastX = 0;
+    let sleighDragMoved = false;
+    let sleighSuppressClickUntil = 0;
+    let sleighLastFrameTs = 0;
+    let sleighLoopStarted = false;
+
+    function wrapSleighOffset(offset, halfWidth) {
+      if (halfWidth <= 0) return offset;
+      let next = offset % halfWidth;
+      if (next > 0) next -= halfWidth;
+      return next;
+    }
+
+    function applySleighTransform() {
+      const track = document.getElementById("sleigh-marquee-track");
+      if (!track) return;
+      const halfWidth = track.scrollWidth / 2;
+      if (halfWidth > 0) {
+        sleighOffsetPx = wrapSleighOffset(sleighOffsetPx, halfWidth);
+      }
+      track.style.transform = `translate3d(${sleighOffsetPx}px, 0, 0)`;
+    }
+
+    function tickSleighAnimation(ts) {
+      if (!sleighLastFrameTs) sleighLastFrameTs = ts;
+      const dtSec = Math.min(0.1, (ts - sleighLastFrameTs) / 1000);
+      sleighLastFrameTs = ts;
+
+      const track = document.getElementById("sleigh-marquee-track");
+      if (track && !sleighIsDragging) {
+        const halfWidth = track.scrollWidth / 2;
+        if (halfWidth > 0) {
+          const speedPxPerSec = halfWidth / 36;
+          sleighOffsetPx = wrapSleighOffset(sleighOffsetPx - speedPxPerSec * dtSec, halfWidth);
+          track.style.transform = `translate3d(${sleighOffsetPx}px, 0, 0)`;
+        }
+      }
+
+      requestAnimationFrame(tickSleighAnimation);
+    }
+
+    function initSleighInteraction() {
+      const stage = document.getElementById("sleigh-stage");
+      const track = document.getElementById("sleigh-marquee-track");
+      if (!stage || !track) return;
+
+      applySleighTransform();
+
+      if (!sleighLoopStarted) {
+        sleighLoopStarted = true;
+        requestAnimationFrame(tickSleighAnimation);
+      }
+
+      if (stage.dataset.dragBound === "1") return;
+      stage.dataset.dragBound = "1";
+
+      stage.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        sleighIsDragging = true;
+        sleighPointerId = e.pointerId;
+        sleighStartX = e.clientX;
+        sleighLastX = e.clientX;
+        sleighDragMoved = false;
+        stage.classList.add("dragging");
+      });
+
+      stage.addEventListener("pointermove", e => {
+        if (!sleighIsDragging || e.pointerId !== sleighPointerId) return;
+        const dx = e.clientX - sleighLastX;
+        sleighLastX = e.clientX;
+        if (!sleighDragMoved && Math.abs(e.clientX - sleighStartX) > 6) {
+          sleighDragMoved = true;
+          try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        const halfWidth = track.scrollWidth / 2;
+        sleighOffsetPx = wrapSleighOffset(sleighOffsetPx + dx, halfWidth);
+        track.style.transform = `translate3d(${sleighOffsetPx}px, 0, 0)`;
+      });
+
+      const endDrag = e => {
+        if (!sleighIsDragging || (e && sleighPointerId !== null && e.pointerId !== sleighPointerId)) return;
+        if (sleighDragMoved) {
+          sleighSuppressClickUntil = performance.now() + 260;
+        }
+        sleighIsDragging = false;
+        sleighPointerId = null;
+        sleighDragMoved = false;
+        stage.classList.remove("dragging");
+      };
+
+      stage.addEventListener("pointerup", endDrag);
+      stage.addEventListener("pointercancel", endDrag);
+      stage.addEventListener("lostpointercapture", endDrag);
+      window.addEventListener("pointerup", endDrag);
+    }
+
     function renderSleighOverviewCard() {
       const oneTrain = buildSingleSleighTrainHtml();
       return `
         <section class="card sleigh-card">
           <div class="card-header" style="margin-bottom:4px;">
             <h2 class="card-title">🎅🛷 De Kerst Alpaca Bende in de Arreslee</h2>
-            <span style="font-size:0.78rem; color:#fde047; font-weight:700;">✨ Rijdt automatisch • Tik om te pauzeren</span>
+            <span style="font-size:0.78rem; color:#fde047; font-weight:700;">✨ Rijdt automatisch • Sleep links/rechts</span>
           </div>
           <p style="margin:0 0 4px; font-size:0.86rem; color:#cbd5e1;">
             Rudolph en de Kerstman trekken alle 9 familieleden vrolijk door het winterbos!
@@ -1782,13 +1880,13 @@
             <span class="sky-star" style="left:74%; top:9px; animation-delay:0.4s;">★</span>
             <span class="sky-star" style="left:91%; top:3px; animation-delay:1.1s;">✦</span>
           </div>
-          <div class="sleigh-stage">
+          <div class="sleigh-stage" id="sleigh-stage">
             <div class="sleigh-scenery" aria-hidden="true">
               <span>🌲</span><span>🏔️</span><span>🌲</span><span>⛄</span><span>🌲</span><span>🎄</span>
               <span>🌲</span><span>🏔️</span><span>🌲</span><span>⛄</span><span>🌲</span><span>🎄</span>
             </div>
             <div class="sleigh-snow-track" aria-hidden="true"></div>
-            <div class="sleigh-marquee-track">
+            <div class="sleigh-marquee-track" id="sleigh-marquee-track">
               ${oneTrain}
               ${oneTrain}
             </div>
@@ -1848,7 +1946,7 @@
     }
 
     function selectBubbleRecipient(participantId) {
-      if (isGameRunning || !currentUser) return;
+      if (isGameRunning || !currentUser || performance.now() < sleighSuppressClickUntil) return;
       selectedBubbleTargetId = participantId;
       renderApp();
       const card = document.getElementById("bubble-composer-card");
