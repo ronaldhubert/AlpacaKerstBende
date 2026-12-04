@@ -1,4 +1,4 @@
-# 🦙🎄 Kerst Alpaca Bende
+# 🦙🎄 De Biermannen en Hubert's Kerst Alpaca Bende
 
 Een zelfstandige single-file web-app voor het trekken van kerstlootjes met de familie, inclusief geanimeerde tekenfilm-arreslee, interactieve tekstballonnetjes, 8-bit Nintendo kerst-jukebox en het 30-seconden Kerst-Alpaca Knalspel.
 

@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0c1d2e" />
-  <meta name="description" content="Kerst Alpaca Bende — Trek eenmalig de kerstlootjes, vul je verlanglijstje in en speel het 30-seconden Kerst-Alpaca Knalspel!" />
+  <meta name="description" content="De Biermannen en Hubert's Kerst Alpaca Bende — Trek eenmalig de kerstlootjes, vul je verlanglijstje in en speel het 30-seconden Kerst-Alpaca Knalspel!" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="🦙 Kerst Alpaca Bende — Lootjes Trekken" />
+  <meta property="og:title" content="🦙 De Biermannen en Hubert's Kerst Alpaca Bende" />
   <meta property="og:description" content="Open jouw persoonlijke kerstpagina voor je getrokken lootje, verlanglijstje, tekenfilm-arreslee en het Kerst-Alpaca Knalspel!" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦙</text></svg>" />
-  <title>Kerst Alpaca Bende — Lootjes Trekken</title>
+  <title>De Biermannen en Hubert's Kerst Alpaca Bende</title>
   <style>
     :root {
       --bg-top: #0c1d2e;
@@ -1122,6 +1122,40 @@
       background: #f0fdf4;
     }
 
+    .quote-row {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .quote-edit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .quote-edit-btn:hover:not(:disabled) {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .quote-edit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     .admin-pin-pill {
       display: inline-flex;
       align-items: center;
@@ -1156,7 +1190,7 @@
   <div class="app-shell">
     <header class="hero-header">
       <div class="hero-badge">🎄 Winterse Familietraditie • 9 Deelnemers</div>
-      <h1 class="hero-title">🦙 Kerst Alpaca Bende</h1>
+      <h1 class="hero-title">🦙 De Biermannen en Hubert's Kerst Alpaca Bende</h1>
       <p class="hero-sub">Trek eenmalig de kerstlootjes, vul je verlanglijstje in en jaag op de kerst-alpaca's voor de hoogste familiescore!</p>
 
       <div class="mode-switch-wrap" id="role-switcher-wrap" style="display:none;">
@@ -1620,7 +1654,7 @@
         main.innerHTML = `
           <section class="card" style="text-align:center; padding:28px 18px;">
             <div style="font-size:2.2rem; margin-bottom:8px;">🦙❄️</div>
-            <h2 class="card-title" style="justify-content:center;">Kerst Alpaca Bende wordt geladen...</h2>
+            <h2 class="card-title" style="justify-content:center;">De Biermannen en Hubert's Kerst Alpaca Bende wordt geladen...</h2>
             <p style="margin:8px 0 0; color:var(--text-muted); font-size:0.92rem;">Even geduld, we halen de arreslee en gegevens uit de database.</p>
           </section>
         `;
@@ -1988,6 +2022,7 @@
     }
 
     const BUBBLE_MAX_CHARS = 60;
+    const QUOTE_MAX_CHARS = 45;
     let editingBubbleTargetId = null;
 
     function onSpeechBubbleClick(e, participantId) {
@@ -2131,6 +2166,122 @@
       await persistSpeechBubble(editingBubbleTargetId, "");
     }
 
+    function openQuoteModal(participantId) {
+      if (isGameRunning || !currentUser) return;
+      const canEdit = currentUser.id === participantId || currentUser.beheerder === "ja";
+      if (!canEdit) return;
+
+      const target = rows.find(r => r.id === participantId);
+      if (!target) return;
+
+      editingBubbleTargetId = target.id;
+      const backdrop = document.getElementById("bubble-modal-backdrop");
+      const content = document.getElementById("bubble-modal-content");
+      if (!backdrop || !content) return;
+
+      const currentVal = (target.bijnaam || "").slice(0, QUOTE_MAX_CHARS);
+      const len = currentVal.length;
+      const counterClass = len >= QUOTE_MAX_CHARS ? "full" : len >= 36 ? "warn" : "";
+
+      content.innerHTML = `
+        <div class="bubble-modal-header">
+          <div class="avatar-wrap" style="width:52px; height:52px;">${renderAlpacaSvg(target.avatar)}</div>
+          <div>
+            <h3 id="bubble-modal-title" style="margin:0; font-size:1.1rem; color:var(--pine-dark);">✏️ Quote van ${escapeHtml(target.naam)}</h3>
+            <div style="font-size:0.82rem; color:var(--text-muted);">Staat op het sleekarretje en op het profielkaartje</div>
+          </div>
+        </div>
+        <form onsubmit="saveQuote(event)">
+          <input
+            type="text"
+            id="quote-modal-input"
+            class="bubble-modal-textarea"
+            maxlength="${QUOTE_MAX_CHARS}"
+            value="${escapeHtml(currentVal)}"
+            placeholder="Typ een leuke kerstquote of bijnaam..."
+            oninput="updateQuoteModalPreview(this.value)"
+            required
+          />
+          <div class="bubble-modal-meta">
+            <span>Max. ${QUOTE_MAX_CHARS} tekens (past netjes op het karretje)</span>
+            <span id="quote-char-counter" class="bubble-char-counter ${counterClass}">${len} / ${QUOTE_MAX_CHARS}</span>
+          </div>
+          <div class="bubble-preview-wrap">
+            <div style="font-size:0.72rem; color:#cbd5e1; font-weight:700;">Voorbeeld op het karretje:</div>
+            <div id="quote-preview-text" style="font-size:0.82rem; font-weight:800; color:#ffffff; background:rgba(69,10,10,0.65); padding:5px 10px; border-radius:10px; max-width:220px; text-align:center;">“${escapeHtml(currentVal)}”</div>
+          </div>
+          <div class="bubble-modal-actions">
+            <button type="button" class="btn btn-soft btn-sm" onclick="closeBubbleModal()">Annuleren</button>
+            <button type="submit" class="btn btn-gold btn-sm">💾 Quote opslaan</button>
+          </div>
+        </form>
+      `;
+
+      backdrop.classList.add("open");
+      setTimeout(() => {
+        const inp = document.getElementById("quote-modal-input");
+        if (inp) {
+          inp.focus();
+          inp.select();
+        }
+      }, 20);
+    }
+
+    function updateQuoteModalPreview(rawVal) {
+      const val = (rawVal || "").slice(0, QUOTE_MAX_CHARS);
+      const len = val.length;
+      const counter = document.getElementById("quote-char-counter");
+      const preview = document.getElementById("quote-preview-text");
+      if (counter) {
+        counter.textContent = `${len} / ${QUOTE_MAX_CHARS}`;
+        counter.className = `bubble-char-counter ${len >= QUOTE_MAX_CHARS ? "full" : len >= 36 ? "warn" : ""}`;
+      }
+      if (preview) {
+        const trimmed = val.trim();
+        preview.textContent = trimmed ? `“${trimmed}”` : "“...”";
+      }
+    }
+
+    async function saveQuote(e) {
+      e.preventDefault();
+      if (isGameRunning || isBusyAction || !activeSecretCode || !editingBubbleTargetId) return;
+      const inp = document.getElementById("quote-modal-input");
+      if (!inp) return;
+      const cleanQuote = inp.value.trim().slice(0, QUOTE_MAX_CHARS);
+      if (!cleanQuote) return;
+
+      const target = rows.find(r => r.id === editingBubbleTargetId);
+      if (!target) return;
+
+      isBusyAction = true;
+      try {
+        const res = await supabaseRpc("update_quote", {
+          p_code: activeSecretCode,
+          p_target_id: target.id,
+          p_quote: cleanQuote
+        });
+        if (!res || !res.ok) {
+          showToast(`⚠️ ${(res && res.error) || "Kon quote niet opslaan."}`);
+          return;
+        }
+        target.bijnaam = res.bijnaam;
+        if (currentUser && currentUser.id === target.id) {
+          currentUser.bijnaam = res.bijnaam;
+        }
+        if (drawnPersonData && drawnPersonData.id === target.id) {
+          drawnPersonData.bijnaam = res.bijnaam;
+        }
+        closeBubbleModal();
+        renderApp();
+        showToast(`✏️ Quote van ${target.naam} opgeslagen!`);
+      } catch (err) {
+        console.error(err);
+        showToast("⚠️ Opslaan mislukt — controleer je internetverbinding.");
+      } finally {
+        isBusyAction = false;
+      }
+    }
+
     function renderAdminView() {
       const isDrawn = isLotsDrawn;
 
@@ -2138,7 +2289,7 @@
         const shareUrl = buildPersonalShareUrl(p);
         const pinCode = adminShareCodes && adminShareCodes[p.id] ? adminShareCodes[p.id] : "";
         const waText = encodeURIComponent(
-          `🎄 Hoi ${p.naam}! Welkom bij de Kerst Alpaca Bende 🦙\n` +
+          `🎄 Hoi ${p.naam}! Welkom bij De Biermannen en Hubert's Kerst Alpaca Bende 🦙\n` +
           (pinCode ? `🔑 Jouw persoonlijke code: ${pinCode}\n` : "") +
           (isDrawn
             ? `De lootjes zijn getrokken! Open jouw persoonlijke kerstpagina om te zien wie jij hebt getrokken en om je verlanglijstje bij te werken:\n${shareUrl}`
@@ -2156,7 +2307,10 @@
                   ${escapeHtml(p.naam)}
                   ${p.beheerder === "ja" ? '<span style="font-size:0.72rem;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:999px;">Beheerder</span>' : ""}
                 </h3>
-                <span class="member-tag">${escapeHtml(p.bijnaam)}</span>
+                <div class="quote-row">
+                  <span class="member-tag" style="cursor:pointer;" onclick="openQuoteModal('${p.id}')" title="Klik om quote aan te passen">“${escapeHtml(p.bijnaam)}”</span>
+                  <button type="button" class="quote-edit-btn" onclick="openQuoteModal('${p.id}')" title="Quote van ${escapeHtml(p.naam)} wijzigen">✏️ Quote</button>
+                </div>
                 <div class="member-meta">🎁 ${wishCount} ${wishCount === 1 ? "wens" : "wensen"} • 🏆 ${p.score} pt</div>
                 ${pinCode ? `<div class="admin-pin-pill">🔑 Code: ${escapeHtml(pinCode)}</div>` : ""}
               </div>
@@ -2177,7 +2331,7 @@
         ${renderSleighOverviewCard()}
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title">🛠️ Beheer — Kerst Alpaca Bende</h2>
+            <h2 class="card-title">🛠️ Beheer — De Biermannen en Hubert's Kerst Alpaca Bende</h2>
             <span style="font-size:0.84rem; font-weight:700; color:${isDrawn ? "#16a34a" : "#d97706"};">
               ${isDrawn ? "✅ Lootjes zijn eenmalig getrokken" : "⏳ Nog niet getrokken"}
             </span>
@@ -2266,7 +2420,10 @@
               <div>
                 <div style="font-size:0.78rem; font-weight:800; color:var(--festive-red); text-transform:uppercase;">Jouw Kerstpagina</div>
                 <h2 style="margin:2px 0; font-size:1.35rem; color:#0f172a;">Hoi ${escapeHtml(currentUser.naam)}!</h2>
-                <span class="member-tag">${escapeHtml(currentUser.bijnaam)}</span>
+                <div class="quote-row">
+                  <span class="member-tag" style="cursor:pointer;" onclick="openQuoteModal('${currentUser.id}')" title="Klik om jouw quote aan te passen">“${escapeHtml(currentUser.bijnaam)}”</span>
+                  <button type="button" class="quote-edit-btn" onclick="openQuoteModal('${currentUser.id}')" title="Jouw eigen quote wijzigen">✏️ Quote wijzigen</button>
+                </div>
               </div>
             </div>
             <button type="button" class="btn btn-soft btn-sm" onclick="clearSavedCode()" title="Wissel van persoon op dit apparaat">🔄 Wissel code</button>
@@ -2440,11 +2597,13 @@
       const input = document.getElementById("wish-input");
       const submitBtn = document.getElementById("wish-submit-btn");
       const delBtns = document.querySelectorAll(".wish-del");
+      const quoteBtns = document.querySelectorAll(".quote-edit-btn");
 
       if (banner) banner.classList.toggle("visible", isGameRunning);
       if (input) input.disabled = isGameRunning;
       if (submitBtn) submitBtn.disabled = isGameRunning;
       delBtns.forEach(b => { b.disabled = isGameRunning; });
+      quoteBtns.forEach(b => { b.disabled = isGameRunning; });
     }
 
     function escapeHtml(str) {
